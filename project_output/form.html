@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Student — Student Record Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function(){
+      try {
+        var s = JSON.parse(localStorage.getItem('srm_session'));
+        if (!s || !s.email) location.replace('login.html');
+      } catch(e) { location.replace('login.html'); }
+    })();
+  </script>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>Student<br><span>Record</span> Manager</h1>
+      <p>Academic Database v1.0</p>
+    </div>
+    <nav>
+      <a href="index.html" class="nav-link">
+        <span class="icon">🎓</span> Students
+      </a>
+      <a href="form.html" class="nav-link active">
+        <span class="icon">➕</span> Add Student
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="stack-info">
+        <div>Backend: ASP.NET Core 8</div>
+        <div>DB: SQLite / EF Core</div>
+      </div>
+      <div class="api-status">
+        <span class="dot online" id="statusDot"></span>
+        <span id="statusText">API Online</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h2 class="page-title">Add New Student</h2>
+    </header>
+
+    <main class="content">
+      <div class="form-page">
+        <a href="index.html" class="back-link">← Back to Students</a>
+
+        <div id="successBanner" class="success-banner">
+          ✅ Student added successfully! <a href="index.html" style="color:inherit;text-decoration:underline">View all students →</a>
+        </div>
+
+        <div class="table-card" style="padding:32px;">
+          <form id="addForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fFirstName">First Name *</label>
+                <input id="fFirstName" type="text" placeholder="Alice" required />
+              </div>
+              <div class="form-group">
+                <label for="fLastName">Last Name *</label>
+                <input id="fLastName" type="text" placeholder="Johnson" required />
+              </div>
+              <div class="form-group full">
+                <label for="fEmail">Email Address *</label>
+                <input id="fEmail" type="email" placeholder="alice@university.edu" required />
+              </div>
+              <div class="form-group full">
+                <label for="fCourse">Course / Program *</label>
+                <input id="fCourse" type="text" placeholder="e.g. Computer Science" required />
+              </div>
+              <div class="form-group">
+                <label for="fSemester">Semester (1–8)</label>
+                <input id="fSemester" type="number" min="1" max="8" placeholder="1" value="1" />
+              </div>
+              <div class="form-group">
+                <label for="fGpa">GPA (0.0–4.0)</label>
+                <input id="fGpa" type="number" min="0" max="4" step="0.01" placeholder="0.00" value="0.00" />
+              </div>
+              <div class="form-group full">
+                <label for="isActive">Status</label>
+                <select id="isActive">
+                  <option value="true">Active</option>
+                  <option value="false">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <a href="index.html" class="btn btn-outline">Cancel</a>
+              <button type="submit" class="btn btn-primary" id="submitBtn">Add Student</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const BASE_URL = 'http://localhost:5000/api/students';
+
+  document.getElementById('addForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+
+    const payload = {
+      id: 0,
+      firstName: document.getElementById('fFirstName').value.trim(),
+      lastName:  document.getElementById('fLastName').value.trim(),
+      email:     document.getElementById('fEmail').value.trim(),
+      course:    document.getElementById('fCourse').value.trim(),
+      semester:  parseInt(document.getElementById('fSemester').value),
+GPA:       parseFloat(document.getElementById('fGpa').value),
+      isActive:  document.getElementById('isActive').value === 'true',
+      enrollmentDate: new Date().toISOString()
+    };
+
+    try {
+      const res = await fetch(BASE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(err.message);
+      }
+      document.getElementById('addForm').reset();
+      document.getElementById('successBanner').style.display = 'block';
+      toast('Student added successfully!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Add Student';
+    }
+  });
+
+  function toast(msg, type='info') {
+    const icons = { success:'✅', error:'❌', info:'ℹ️' };
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+    document.getElementById('toastContainer').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+</script>
+</body>
+</html>
